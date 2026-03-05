@@ -1,97 +1,209 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: "Hybrid DDD Architecture .NET"
+mode: "custom"
 ---
 
-## Setting up
+<div className="bg-gradient-to-br from-[#512BD4] via-[#3A1F9D] to-[#2A1575] dark:from-[#3A1F9D] dark:via-[#2A1575] dark:to-[#1A0F4D] py-20">
+  <div className="max-w-6xl mx-auto px-6 lg:px-8">
+    <div className="text-center">
+      <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-white mb-6">
+        Build REST APIs with<br />Hybrid DDD Architecture
+      </h1>
+      <p className="text-lg sm:text-xl text-white/90 max-w-2xl mx-auto mb-10">
+        A production-ready .NET 8 template featuring Domain-Driven Design principles, CQRS pattern, and event-driven architecture for scalable REST APIs.
+      </p>
+      <div className="flex flex-col sm:flex-row gap-4 justify-center items-center flex-wrap">
+        <a
+          href="/quickstart"
+          className="bg-white text-[#512BD4] px-8 py-3 rounded-lg font-semibold hover:bg-gray-100 transition-colors no-underline"
+        >
+          Get Started
+        </a>
+        <a
+          href="/architecture/overview"
+          className="border-2 border-white/30 bg-white/10 text-white px-8 py-3 rounded-lg font-semibold hover:bg-white/20 transition-colors no-underline"
+        >
+          Explore Architecture
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
 
-Get your documentation site up and running in minutes.
+<div className="mt-16 mb-16 max-w-5xl mx-auto px-6">
+  <h2 className="text-2xl sm:text-3xl font-semibold text-gray-900 dark:text-white mb-4">
+    Quick Start
+  </h2>
+  <p className="text-base text-gray-600 dark:text-gray-400 mb-8">
+    Get your hybrid DDD architecture API up and running in minutes.
+  </p>
 
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
+  <Steps>
+    <Step title="Clone the repository">
+      Start by cloning the template repository to your local machine.
 
-## Make it yours
+      ```bash
+      git clone https://github.com/FedeJG82/HybridArchitecture.NET.git
+      cd HybridArchitecture.NET/HybridDDDArchitecture
+      ```
+    </Step>
 
-Design a docs site that looks great and empowers your users.
+    <Step title="Configure your database">
+      Set up your connection string in `appsettings.json` for SQL Server or MongoDB.
 
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
-  </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
-  </Card>
+      ```json
+      {
+        "ConnectionStrings": {
+          "SqlConnection": "Server=localhost;Database=HybridDDD;User Id=sa;Password=YourPassword;"
+        }
+      }
+      ```
+    </Step>
+
+    <Step title="Run the application">
+      Build and run the Template-API project to start your REST API.
+
+      ```bash
+      dotnet run --project Template-API/Template-API.csproj
+      ```
+
+      <Note>
+        The API will be available at `https://localhost:5001` with Swagger UI for exploring endpoints.
+      </Note>
+    </Step>
+
+    <Step title="Create your first entity">
+      Follow the [creating entities guide](/guides/creating-entities) to define your domain model and implement use cases.
+    </Step>
+  </Steps>
+</div>
+
+<div className="mt-16 mb-16 max-w-5xl mx-auto px-6">
+  <h2 className="text-2xl sm:text-3xl font-semibold text-gray-900 dark:text-white mb-4">
+    Core Features
+  </h2>
+  <p className="text-base text-gray-600 dark:text-gray-400 mb-8">
+    Everything you need to build enterprise-grade REST APIs with clean architecture.
+  </p>
+
+  <CardGroup cols={2}>
     <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
-  </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
-  </Card>
-</Columns>
+      title="CQRS Pattern"
+      icon="arrows-split-up-and-left"
+      href="/core/command-query-bus"
+    >
+      Command and Query separation with a built-in bus for handling operations.
+    </Card>
+    <Card
+      title="Event-Driven"
+      icon="bolt"
+      href="/core/event-bus"
+    >
+      RabbitMQ integration for asynchronous event handling and microservices communication.
+    </Card>
+    <Card
+      title="Multiple Repositories"
+      icon="database"
+      href="/core/repositories"
+    >
+      Support for SQL Server and MongoDB with a unified repository pattern.
+    </Card>
+    <Card
+      title="HTTP Adapters"
+      icon="plug"
+      href="/core/http-adapters"
+    >
+      Abstractions for external service communication with built-in resilience.
+    </Card>
+  </CardGroup>
+</div>
 
-## Create beautiful pages
+<div className="mt-16 mb-16 max-w-5xl mx-auto px-6">
+  <h2 className="text-2xl sm:text-3xl font-semibold text-gray-900 dark:text-white mb-4">
+    Architecture Overview
+  </h2>
+  <p className="text-base text-gray-600 dark:text-gray-400 mb-8">
+    Learn about the hybrid DDD architecture and core design principles.
+  </p>
 
-Everything you need to create world-class documentation.
+  <CardGroup cols={3}>
+    <Card
+      title="Domain Layer"
+      icon="cube"
+      href="/architecture/layers"
+    >
+      Entities, value objects, and business rules at the core of your application.
+    </Card>
+    <Card
+      title="Application Layer"
+      icon="layer-group"
+      href="/architecture/layers"
+    >
+      Use cases, DTOs, and application services orchestrating domain logic.
+    </Card>
+    <Card
+      title="Infrastructure Layer"
+      icon="server"
+      href="/architecture/layers"
+    >
+      Repository implementations, external adapters, and technical concerns.
+    </Card>
+  </CardGroup>
+</div>
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
-  </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
-  </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
-  </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
-  </Card>
-</Columns>
+<div className="mt-16 mb-16 max-w-5xl mx-auto px-6">
+  <h2 className="text-2xl sm:text-3xl font-semibold text-gray-900 dark:text-white mb-4">
+    Developer Resources
+  </h2>
+  <p className="text-base text-gray-600 dark:text-gray-400 mb-8">
+    Comprehensive guides and API reference to help you build faster.
+  </p>
 
-## Need inspiration?
+  <CardGroup cols={2}>
+    <Card
+      title="Implementation Guides"
+      icon="book-open"
+      href="/guides/creating-entities"
+    >
+      Step-by-step tutorials for implementing entities, use cases, and controllers.
+    </Card>
+    <Card
+      title="API Reference"
+      icon="code"
+      href="/api/domain/entities"
+    >
+      Detailed documentation of all interfaces, base classes, and extension points.
+    </Card>
+    <Card
+      title="Database Setup"
+      icon="database"
+      href="/guides/database-setup"
+    >
+      Configure Entity Framework migrations and multiple database providers.
+    </Card>
+    <Card
+      title="Docker Deployment"
+      icon="docker"
+      href="/guides/docker-deployment"
+    >
+      Containerize and deploy your API with Docker and Docker Compose.
+    </Card>
+  </CardGroup>
+</div>
 
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+<div className="mt-20 mb-16 max-w-5xl mx-auto px-6">
+  <div className="bg-gray-50 dark:bg-[#1a1d27] border border-gray-200 dark:border-[#27272a] rounded-2xl p-8 text-center">
+    <h2 className="text-2xl sm:text-3xl font-semibold text-gray-900 dark:text-white mb-4">
+      Ready to build your API?
+    </h2>
+    <p className="text-base text-gray-600 dark:text-gray-400 mb-8 max-w-2xl mx-auto">
+      Start with the quickstart guide to create your first REST API with hybrid DDD architecture in minutes.
+    </p>
+    <a
+      href="/quickstart"
+      className="inline-block bg-[#512BD4] text-white px-8 py-3 rounded-lg font-semibold hover:bg-[#3A1F9D] transition-colors no-underline"
+    >
+      Start Building
+    </a>
+  </div>
+</div>

@@ -1,80 +1,272 @@
 ---
 title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+description: "Get your Hybrid DDD Architecture API up and running in minutes"
 ---
 
-## Get started in three steps
+## Get Started in Minutes
 
-Get your documentation site running locally and make your first customization.
-
-### Step 1: Set up your local environment
-
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
-
-### Step 2: Deploy your changes
-
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
-
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
-
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
-
-### Step 3: Go live
-
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
-
-## Next steps
-
-Now that you have your docs running, explore these key features:
-
-<CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
-</CardGroup>
+This guide will help you quickly set up and run the Hybrid DDD Architecture template. You'll have a working REST API with Swagger documentation running locally.
 
 <Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
+  **Prerequisites**: Make sure you have .NET 8 SDK installed. [Download it here](https://dotnet.microsoft.com/download/dotnet/8.0) if needed.
 </Note>
+
+## Quick Setup
+
+<Steps>
+  <Step title="Clone the repository">
+    Start by cloning the template repository to your local machine:
+
+    ```bash
+    git clone https://github.com/FedeJG82/HybridArchitecture.NET.git
+    cd HybridArchitecture.NET/HybridDDDArchitecture
+    ```
+  </Step>
+
+  <Step title="Configure database connection">
+    The template supports multiple databases. Choose your preferred option in `Template-API/appsettings.json`:
+
+    <CodeGroup>
+      ```json SQL Server (Default)
+      {
+        "Configurations": {
+          "UseDatabase": "sqlserver"
+        },
+        "ConnectionStrings": {
+          "SqlConnection": "Data Source=(localdb)\\MSSQLLocalDB;Initial Catalog=HybridDDDArchitecture;Integrated Security=True;"
+        }
+      }
+      ```
+
+      ```json MongoDB
+      {
+        "Configurations": {
+          "UseDatabase": "mongodb"
+        },
+        "ConnectionStrings": {
+          "MongoConnection": "mongodb://localhost:27017/HybridDDDArchitecture"
+        }
+      }
+      ```
+
+      ```json MySQL/MariaDB
+      {
+        "Configurations": {
+          "UseDatabase": "mysql"
+        },
+        "ConnectionStrings": {
+          "SqlConnection": "Server=localhost;Database=HybridDDDArchitecture;User=root;Password=yourpassword;"
+        }
+      }
+      ```
+    </CodeGroup>
+
+    <Note>
+      The `UseDatabase` setting accepts: `"sqlserver"`, `"mysql"`, `"mariadb"`, or `"mongodb"`
+    </Note>
+  </Step>
+
+  <Step title="Run database migrations (SQL databases only)">
+    If using SQL Server, MySQL, or MariaDB, create the initial database migration:
+
+    ```bash
+    dotnet ef migrations add Initial --project Infrastructure/Infrastructure.csproj --startup-project Template-API/Template-API.csproj
+    ```
+
+    <Info>
+      The application automatically applies migrations on startup, so you don't need to run `dotnet ef database update` manually.
+    </Info>
+
+    <Tip>
+      For MongoDB, no migrations are needed. The database and collections are created automatically.
+    </Tip>
+  </Step>
+
+  <Step title="Start the API">
+    Build and run the Template-API project:
+
+    ```bash
+    dotnet run --project Template-API/Template-API.csproj
+    ```
+
+    You should see output similar to:
+
+    ```bash
+    info: Microsoft.Hosting.Lifetime[14]
+          Now listening on: https://localhost:5001
+    info: Microsoft.Hosting.Lifetime[14]
+          Now listening on: http://localhost:5000
+    info: Microsoft.Hosting.Lifetime[0]
+          Application started. Press Ctrl+C to shut down.
+    ```
+  </Step>
+
+  <Step title="Test with Swagger">
+    Open your browser and navigate to:
+
+    ```
+    https://localhost:5001/swagger
+    ```
+
+    You'll see the **Hybrid Architecture Project v1** Swagger UI with the `DummyEntity` endpoints:
+
+    - `GET /api/v1/DummyEntity` - Get all entities with pagination
+    - `GET /api/v1/DummyEntity/{id}` - Get entity by ID
+    - `POST /api/v1/DummyEntity` - Create new entity
+    - `PUT /api/v1/DummyEntity` - Update existing entity
+    - `DELETE /api/v1/DummyEntity/{id}` - Delete entity
+
+    <Tip>
+      Try creating your first entity by clicking on the POST endpoint and using this JSON:
+      
+      ```json
+      {
+        "dummyPropertyOne": "Test Value",
+        "dummyPropertyTwo": 1
+      }
+      ```
+    </Tip>
+  </Step>
+</Steps>
+
+## What You Just Did
+
+Congratulations! You now have:
+
+<Check>A running .NET 8 REST API with Swagger documentation</Check>
+<Check>Database configured (SQL Server or MongoDB)</Check>
+<Check>CQRS pattern with command and query bus</Check>
+<Check>Domain entities with FluentValidation</Check>
+<Check>Repository pattern with your chosen database</Check>
+<Check>Exception handling and standardized API responses</Check>
+
+## Exploring the Example Implementation
+
+The template includes a complete `DummyEntity` implementation to demonstrate all patterns:
+
+### Domain Entity
+
+Location: `Domain/Entities/DummyEntity.cs`
+
+```csharp
+public class DummyEntity : DomainEntity<string, DummyEntityValidator>
+{
+    public string DummyPropertyOne { get; private set; }
+    public DummyValues DummyPropertyTwo { get; private set; }
+
+    public DummyEntity(string dummyPropertyOne, DummyValues dummyPropertyTwo)
+    {
+        Id = Guid.NewGuid().ToString();
+        SetdummyPropertyOne(dummyPropertyOne);
+        DummyPropertyTwo = dummyPropertyTwo;
+    }
+
+    public void SetdummyPropertyOne(string value)
+    {
+        DummyPropertyOne = value ?? throw new ArgumentNullException(nameof(value));
+    }
+}
+```
+
+### Command Example
+
+Location: `Application/UseCases/DummyEntity/Commands/CreateDummyEntity/CreateDummyEntityCommand.cs`
+
+```csharp
+public class CreateDummyEntityCommand : IRequestCommand<string>
+{
+    [Required]
+    public string dummyPropertyOne { get; set; }
+    public DummyValues dummyPropertyTwo { get; set; }
+}
+```
+
+### Controller Example
+
+Location: `Template-API/Controllers/DummyEntityController.cs`
+
+```csharp
+[ApiController]
+public class DummyEntityController(ICommandQueryBus commandQueryBus) : BaseController
+{
+    private readonly ICommandQueryBus _commandQueryBus = commandQueryBus;
+
+    [HttpPost("api/v1/[Controller]")]
+    public async Task<IActionResult> Create(CreateDummyEntityCommand command)
+    {
+        if (command is null) return BadRequest();
+        var id = await _commandQueryBus.Send(command);
+        return Created($"api/[Controller]/{id}", new { Id = id });
+    }
+}
+```
+
+## Next Steps
+
+Now that you have the template running, here's what to explore next:
+
+<CardGroup cols={2}>
+  <Card title="Architecture Overview" icon="sitemap" href="/architecture/overview">
+    Understand the layers and design patterns
+  </Card>
+  <Card title="Creating Entities" icon="cube" href="/guides/creating-entities">
+    Add your first domain entity
+  </Card>
+  <Card title="Database Setup" icon="database" href="/guides/database-setup">
+    Configure different database providers
+  </Card>
+  <Card title="Event Bus" icon="bolt" href="/core/event-bus">
+    Set up RabbitMQ for event-driven communication
+  </Card>
+</CardGroup>
+
+<Warning>
+  **Security Note**: The default `appsettings.json` includes example connection strings. Make sure to update these with your actual credentials and never commit sensitive data to version control. Use user secrets or environment variables for production.
+</Warning>
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Database connection errors with SQL Server">
+    If using LocalDB and getting connection errors:
+    
+    1. Verify SQL Server LocalDB is installed: `sqllocaldb info`
+    2. Start LocalDB if needed: `sqllocaldb start MSSQLLocalDB`
+    3. Check the connection string in `appsettings.json`
+    
+    For other SQL providers, ensure the server is running and credentials are correct.
+  </Accordion>
+
+  <Accordion title="Migration errors">
+    If Entity Framework migrations fail:
+    
+    1. Ensure you're in the solution directory
+    2. Check that the `--project` and `--startup-project` paths are correct
+    3. Verify the database connection string is valid
+    4. Delete the `Migrations` folder and try creating a new migration
+  </Accordion>
+
+  <Accordion title="Port already in use">
+    If ports 5000 or 5001 are already in use, you can change them in `Template-API/Properties/launchSettings.json` or run with a custom URL:
+    
+    ```bash
+    dotnet run --project Template-API/Template-API.csproj --urls "https://localhost:7001;http://localhost:7000"
+    ```
+  </Accordion>
+
+  <Accordion title="Swagger not appearing">
+    Swagger is only enabled in Development mode. Ensure the `ASPNETCORE_ENVIRONMENT` is set to `Development`:
+    
+    ```bash
+    export ASPNETCORE_ENVIRONMENT=Development  # Linux/macOS
+    set ASPNETCORE_ENVIRONMENT=Development     # Windows CMD
+    $env:ASPNETCORE_ENVIRONMENT="Development"  # PowerShell
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Getting Help
+
+<Card title="Community Support" icon="github" href="https://github.com/FedeJG82/HybridArchitecture.NET/issues">
+  Found a bug or have questions? Open an issue on GitHub
+</Card>

@@ -1,0 +1,127 @@
+---
+title: "Introduction"
+description: "Overview of the Hybrid DDD Architecture .NET template for building scalable REST APIs"
+---
+
+## What is Hybrid DDD Architecture?
+
+Hybrid DDD Architecture is a production-ready .NET 8 template that combines Domain-Driven Design (DDD) principles with modern architectural patterns to help you build scalable, maintainable REST APIs. It provides a complete foundation with CQRS, event-driven architecture, and support for multiple database technologies.
+
+<Note>
+  This template is designed for developers who want to build enterprise-grade APIs without starting from scratch, following industry best practices and clean architecture principles.
+</Note>
+
+## Who is this for?
+
+This template is ideal for:
+
+- **Backend developers** building REST APIs with .NET
+- **Architects** seeking a proven structure for enterprise applications
+- **Teams** wanting to standardize on DDD and CQRS patterns
+- **Projects** requiring flexibility in database technology (SQL Server, MongoDB, MySQL, MariaDB)
+- **Microservices** that need event-driven communication via RabbitMQ
+
+## Key Features
+
+The template provides everything you need to build modern REST APIs:
+
+<CardGroup cols={2}>
+  <Card title="CQRS Pattern" icon="arrows-split-up-and-left">
+    Built-in command and query bus (ICommandQueryBus) for separating read and write operations
+  </Card>
+  <Card title="Event-Driven Architecture" icon="bolt">
+    RabbitMQ integration for asynchronous event handling and microservices communication
+  </Card>
+  <Card title="Multi-Database Support" icon="database">
+    Switch between SQL Server, MySQL, MariaDB, and MongoDB without changing business logic
+  </Card>
+  <Card title="Domain Validation" icon="shield-check">
+    Built-in FluentValidation integration at the domain entity level
+  </Card>
+  <Card title="HTTP Adapters" icon="plug">
+    Abstractions for external service communication with proper dependency inversion
+  </Card>
+  <Card title="Auto Mapping" icon="arrows-left-right">
+    AutoMapper configuration for DTOs and domain entities
+  </Card>
+</CardGroup>
+
+## Architecture Philosophy
+
+This template follows a **hybrid approach to Domain-Driven Design**:
+
+### Core Layer (Reusable)
+
+The `Core.*` projects contain reusable infrastructure that can be shared across multiple applications:
+
+- **Core.Domain** - Base classes for domain entities with validation
+- **Core.Application.ComandQueryBus** - CQRS implementation with MediatR
+- **Core.Application.EventBus** - Event bus abstractions
+- **Core.Application.Repositories** - Repository pattern interfaces
+- **Core.Infraestructure.Repositories.Sql** - SQL repository implementations
+- **Core.Infraestructure.Repositories.MongoDb** - MongoDB repository implementations
+- **Core.Infraestructure.EventBus.RabbitMq** - RabbitMQ event bus implementation
+- **Core.Application.Adapters.Http** - HTTP client abstractions
+
+### Application Layers (Business-Specific)
+
+The main layers contain your specific business logic:
+
+- **Domain** - Your business entities, enums, constants, and domain validators
+- **Application** - Use cases (commands/queries), DTOs, application services
+- **Infrastructure** - Repository implementations, database contexts, external adapters
+- **Template-API** - Controllers, startup configuration, API-specific concerns
+
+<Info>
+  The separation between Core and Layers allows you to reuse technical infrastructure across projects while keeping business logic isolated.
+</Info>
+
+## When to Use This Template
+
+Consider using this template when:
+
+- You need to build a REST API with clean architecture
+- You want CQRS and event-driven patterns out of the box
+- You require flexibility to switch database providers
+- You're building microservices that communicate via events
+- You want domain entities with built-in validation using FluentValidation
+- You need a proven structure for team collaboration
+
+## When NOT to Use This Template
+
+This template might be overkill if:
+
+- You're building a simple CRUD API without complex business rules
+- You don't need CQRS or event-driven architecture
+- You're prototyping and need maximum speed over structure
+- Your team is unfamiliar with DDD concepts and has no time to learn
+
+## What's Included
+
+Out of the box, you get:
+
+- **Complete project structure** with 13 projects organized by layers
+- **Example implementation** with `DummyEntity` showing all patterns
+- **Database migrations** setup with Entity Framework Core
+- **Swagger integration** for API documentation and testing
+- **Exception handling** with custom filters
+- **CORS configuration** for web client integration
+- **Docker support** with included Dockerfile
+- **Dependency injection** configured throughout all layers
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Get the template running in minutes
+  </Card>
+  <Card title="Installation & Setup" icon="download" href="/installation">
+    Detailed setup and configuration guide
+  </Card>
+  <Card title="Architecture Overview" icon="sitemap" href="/architecture/overview">
+    Deep dive into the architectural patterns
+  </Card>
+  <Card title="Creating Entities" icon="cube" href="/guides/creating-entities">
+    Learn how to add your first domain entity
+  </Card>
+</CardGroup>

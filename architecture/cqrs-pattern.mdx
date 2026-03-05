@@ -1,0 +1,754 @@
+---
+title: "CQRS Pattern"
+description: "Command Query Responsibility Segregation implementation in the Hybrid DDD Architecture"
+---
+
+## Introduction
+
+**CQRS (Command Query Responsibility Segregation)** is a pattern that separates read and write operations into distinct models. The Hybrid DDD Architecture implements CQRS using **MediatR** to provide clear separation between commands (writes) and queries (reads).
+
+## CQRS Principles
+
+### Core Concept
+
+CQRS is based on the principle that the methods that change system state (commands) should be separated from methods that read system state (queries).
+
+```
+Command: Writes → Change state → Returns success/ID
+Query:   Reads  → No side effects → Returns data
+```
+
+### Benefits
+
+<CardGroup cols={2}>
+  <Card title="Scalability" icon="chart-line">
+    Read and write workloads can be scaled independently
+  </Card>
+  <Card title="Optimization" icon="gauge-high">
+    Queries can be optimized differently from commands
+  </Card>
+  <Card title="Clarity" icon="lightbulb">
+    Clear distinction between operations that change state vs read state
+  </Card>
+  <Card title="Flexibility" icon="wand-magic-sparkles">
+    Different models for reading and writing (e.g., denormalized read models)
+  </Card>
+</CardGroup>
+
+---
+
+## Architecture Overview
+
+The CQRS implementation in this template uses the following components:
+
+```mermaid
+graph TD
+    A[API Controller] --> B[ICommandQueryBus]
+    B --> C{Request Type}
+    C -->|Command| D[Command Handler]
+    C -->|Query| E[Query Handler]
+    D --> F[Domain Entity]
+    D --> G[Repository]
+    E --> G
+    D --> H[Event Bus]
+    H --> I[Event Handlers]
+```
+
+### Key Components
+
+1. **ICommandQueryBus**: Mediator that routes commands/queries to handlers
+2. **Commands**: Requests that change system state
+3. **Command Handlers**: Process commands and coordinate domain logic
+4. **Queries**: Requests that retrieve data
+5. **Query Handlers**: Process queries and return data
+6. **Domain Events**: Published after successful command execution
+
+---
+
+## Commands
+
+**Commands** represent operations that change the state of the system. They express user intent and trigger business processes.
+
+### Command Interface
+
+All commands implement one of these interfaces:
+
+```csharp
+// Command without return value
+public interface IRequestCommand : IRequest
+{
+}
+
+// Command with return value
+public interface IRequestCommand<out TResponse> : IRequest<TResponse>
+{
+}
+```
+
+**Source**: `Core.Application.CommandQueryBus/Commands/IRequestCommand.cs:5-11`
+
+### Command Example
+
+```csharp
+public class CreateDummyEntityCommand : IRequestCommand<string>
+{
+    [Required]
+    public string dummyPropertyOne { get; set; }
+    public DummyValues dummyPropertyTwo { get; set; }
+
+    public CreateDummyEntityCommand()
+    {
+    }
+}
+```
+
+**Source**: `Application/UseCases/DummyEntity/Commands/CreateDummyEntity/CreateDummyEntityCommand.cs:13-22`
+
+### Command Characteristics
+
+<AccordionGroup>
+  <Accordion title="Intent-Revealing Names">
+    Commands use imperative names that express what should happen: `CreateDummyEntityCommand`, `UpdateDummyEntityCommand`, `DeleteDummyEntityCommand`.
+  </Accordion>
+  <Accordion title="Task-Based">
+    Commands represent tasks or actions in the system, not just CRUD operations.
+  </Accordion>
+  <Accordion title="Validation">
+    Can include data annotations for basic validation before reaching the handler.
+  </Accordion>
+  <Accordion title="Return Values">
+    Typically return IDs, success indicators, or result objects—not full entities.
+  </Accordion>
+</AccordionGroup>
+
+### More Command Examples
+
+```csharp
+// Update command
+public class UpdateDummyEntityCommand : IRequestCommand
+{
+    [Required]
+    public string Id { get; set; }
+    
+    [Required]
+    public string dummyPropertyOne { get; set; }
+    
+    public DummyValues dummyPropertyTwo { get; set; }
+}
+
+// Delete command
+public class DeleteDummyEntityCommand : IRequestCommand
+{
+    [Required]
+    public string Id { get; set; }
+}
+```
+
+---
+
+## Command Handlers
+
+**Command Handlers** process commands and orchestrate the domain logic to fulfill the request.
+
+### Command Handler Interface
+
+```csharp
+// Handler without return value
+public interface IRequestCommandHandler<in TRequest> : IRequestHandler<TRequest>
+    where TRequest : IRequest
+{
+}
+
+// Handler with return value
+public interface IRequestCommandHandler<TRequest, TResponse> : IRequestHandler<TRequest, TResponse>
+    where TRequest : IRequest<TResponse>
+{
+}
+```
+
+**Source**: `Core.Application.CommandQueryBus/Commands/IRequestCommandHandler.cs:5-13`
+
+### Command Handler Example
+
+```csharp
+internal sealed class CreateDummyEntityHandler : IRequestCommandHandler<CreateDummyEntityCommand, string>
+{
+    private readonly ICommandQueryBus _domainBus;
+    private readonly IDummyEntityRepository _context;
+    private readonly IDummyEntityApplicationService _dummyEntityApplicationService;
+
+    public CreateDummyEntityHandler(
+        ICommandQueryBus domainBus, 
+        IDummyEntityRepository dummyEntityRepository, 
+        IDummyEntityApplicationService dummyEntityApplicationService)
+    {
+        _domainBus = domainBus ?? throw new ArgumentNullException(nameof(domainBus));
+        _context = dummyEntityRepository ?? throw new ArgumentNullException(nameof(dummyEntityRepository));
+        _dummyEntityApplicationService = dummyEntityApplicationService ?? throw new ArgumentNullException(nameof(dummyEntityApplicationService));
+    }
+
+    public async Task<string> Handle(CreateDummyEntityCommand request, CancellationToken cancellationToken)
+    {
+        // 1. Create domain entity
+        Domain.Entities.DummyEntity entity = new(request.dummyPropertyOne, request.dummyPropertyTwo);
+
+        // 2. Validate domain entity
+        if (!entity.IsValid) 
+            throw new InvalidEntityDataException(entity.GetErrors());
+
+        // 3. Check business rules
+        if (_dummyEntityApplicationService.DummyEntityExist(entity.Id)) 
+            throw new EntityDoesExistException();
+
+        try
+        {
+            // 4. Persist entity
+            object createdId = await _context.AddAsync(entity);
+
+            // 5. Publish domain event
+            await _domainBus.Publish(entity.To<DummyEntityCreated>(), cancellationToken);
+
+            return createdId.ToString();
+        }
+        catch (Exception ex)
+        {
+            throw new BussinessException(ApplicationConstants.PROCESS_EXECUTION_EXCEPTION, ex.InnerException);
+        }
+    }
+}
+```
+
+**Source**: `Application/UseCases/DummyEntity/Commands/CreateDummyEntity/CreateDummyEntityHandler.cs:17-43`
+
+### Command Handler Workflow
+
+A typical command handler follows this pattern:
+
+1. **Create/Retrieve Domain Entities**: Instantiate or fetch domain objects
+2. **Validate**: Ensure domain entity is in a valid state
+3. **Check Business Rules**: Use application services to verify business constraints
+4. **Persist Changes**: Save to the repository
+5. **Publish Events**: Notify other parts of the system about what happened
+6. **Return Result**: Return success indicator or created ID
+
+<Warning>
+Command handlers should **not** return full entities. Return IDs, success flags, or result objects instead.
+</Warning>
+
+---
+
+## Queries
+
+**Queries** retrieve data from the system without causing side effects. They are read-only operations.
+
+### Query Interface
+
+```csharp
+// Query without return value (rare)
+public interface IRequestQuery : IRequest
+{
+}
+
+// Query with return value (typical)
+public interface IRequestQuery<out TResponse> : IRequest<TResponse>
+{
+}
+```
+
+**Source**: `Core.Application.CommandQueryBus/Queries/IRequestQuery.cs:5-11`
+
+### Query Base Class
+
+For paginated queries, inherit from `QueryRequest<TResponse>`:
+
+```csharp
+public class QueryRequest<TResponse> : IRequestQuery<TResponse>
+    where TResponse : class
+{
+    public uint PageIndex { get; set; }
+    public uint PageSize { get; set; }
+}
+```
+
+**Source**: `Core.Application.CommandQueryBus/Queries/QueryRequest.cs:3-8`
+
+### Query Examples
+
+```csharp
+// Get all entities (paginated)
+public class GetAllDummyEntitiesQuery : QueryRequest<QueryResult<DummyEntityDto>>
+{
+}
+```
+
+**Source**: `Application/UseCases/DummyEntity/Queries/GetAllDummyEntities/GetAllDummyEntitiesQuery.cs:6-8`
+
+```csharp
+// Get single entity by ID
+public class GetDummyEntityByQuery : IRequestQuery<DummyEntityDto>
+{
+    [Required]
+    public string Id { get; set; }
+}
+```
+
+### Query Characteristics
+
+<AccordionGroup>
+  <Accordion title="No Side Effects">
+    Queries should never modify system state. They are purely read operations.
+  </Accordion>
+  <Accordion title="Return DTOs">
+    Queries return Data Transfer Objects (DTOs), not domain entities, to avoid exposing domain internals.
+  </Accordion>
+  <Accordion title="Pagination Support">
+    Use `QueryRequest<T>` and `QueryResult<T>` for paginated results.
+  </Accordion>
+  <Accordion title="Filtering Parameters">
+    Can include parameters for filtering, sorting, and searching.
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Query Handlers
+
+**Query Handlers** process queries and return data, typically mapped to DTOs.
+
+### Query Handler Interface
+
+```csharp
+// Handler without return value
+public interface IRequestQueryHandler<in TRequest> : IRequestHandler<TRequest>
+    where TRequest : IRequest
+{
+}
+
+// Handler with return value
+public interface IRequestQueryHandler<TRequest, TResponse> : IRequestHandler<TRequest, TResponse>
+    where TRequest : IRequest<TResponse>
+{
+}
+```
+
+**Source**: `Core.Application.CommandQueryBus/Queries/IRequestQueryHandler.cs:5-14`
+
+### Query Handler Example
+
+```csharp
+internal class GetAllDummyEntitiesHandler : IRequestQueryHandler<GetAllDummyEntitiesQuery, QueryResult<DummyEntityDto>>
+{
+    private readonly IDummyEntityRepository _context;
+
+    public GetAllDummyEntitiesHandler(IDummyEntityRepository context)
+    {
+        _context = context ?? throw new ArgumentNullException(nameof(context));
+    }
+
+    public async Task<QueryResult<DummyEntityDto>> Handle(GetAllDummyEntitiesQuery request, CancellationToken cancellationToken)
+    {
+        // 1. Retrieve entities from repository
+        IList<Domain.Entities.DummyEntity> entities = await _context.FindAllAsync();
+
+        // 2. Map to DTOs and return paginated result
+        return new QueryResult<DummyEntityDto>(
+            entities.To<DummyEntityDto>(), 
+            entities.Count, 
+            request.PageIndex, 
+            request.PageSize);
+    }
+}
+```
+
+**Source**: `Application/UseCases/DummyEntity/Queries/GetAllDummyEntities/GetAllDummyEntitiesHandler.cs:7-17`
+
+### Query Result
+
+The `QueryResult<T>` class provides paginated responses:
+
+```csharp
+public class QueryResult<TEntity>
+    where TEntity : class
+{
+    public long Count { get; private set; }
+    public IEnumerable<TEntity> Items { get; private set; }
+    public uint PageIndex { get; private set; }
+    public uint PageSize { get; private set; }
+
+    public QueryResult(IEnumerable<TEntity> items, long count, uint pageSize, uint pageIndex)
+    {
+        Items = items;
+        Count = count;
+        PageIndex = pageIndex;
+        PageSize = pageSize;
+    }
+}
+```
+
+**Source**: `Core.Application.CommandQueryBus/Queries/QueryResult.cs:3-17`
+
+### Query Handler Workflow
+
+1. **Retrieve Data**: Fetch entities from repository
+2. **Map to DTOs**: Convert domain entities to data transfer objects
+3. **Apply Pagination**: Use PageIndex and PageSize from request
+4. **Return Results**: Return QueryResult with items and metadata
+
+<Tip>
+Query handlers should be lightweight and focused solely on data retrieval and mapping.
+</Tip>
+
+---
+
+## Command/Query Bus
+
+The **ICommandQueryBus** is the central mediator that routes commands and queries to their handlers.
+
+### Interface
+
+```csharp
+public interface ICommandQueryBus
+{
+    // Publish notifications (domain events)
+    Task Publish<TNotification>(TNotification notification, CancellationToken cancellationToken = default) 
+        where TNotification : INotification;
+    
+    // Send command/query without return value
+    Task Send(IRequest request, CancellationToken cancellationToken = default);
+    
+    // Send command/query with return value
+    Task<TResponse> Send<TResponse>(IRequest<TResponse> request, CancellationToken cancellationToken = default);
+}
+```
+
+**Source**: `Core.Application.CommandQueryBus/Buses/ICommandQueryBus.cs:5-10`
+
+### Usage in API Controllers
+
+```csharp
+[ApiController]
+[Route("api/[controller]")]
+public class DummyEntityController : ControllerBase
+{
+    private readonly ICommandQueryBus _bus;
+
+    public DummyEntityController(ICommandQueryBus bus)
+    {
+        _bus = bus;
+    }
+
+    // POST: api/DummyEntity
+    [HttpPost]
+    public async Task<IActionResult> Create([FromBody] CreateDummyEntityCommand command)
+    {
+        var id = await _bus.Send(command);
+        return CreatedAtAction(nameof(GetById), new { id }, id);
+    }
+
+    // GET: api/DummyEntity
+    [HttpGet]
+    public async Task<IActionResult> GetAll([FromQuery] GetAllDummyEntitiesQuery query)
+    {
+        var result = await _bus.Send(query);
+        return Ok(result);
+    }
+
+    // GET: api/DummyEntity/{id}
+    [HttpGet("{id}")]
+    public async Task<IActionResult> GetById(string id)
+    {
+        var query = new GetDummyEntityByQuery { Id = id };
+        var result = await _bus.Send(query);
+        return Ok(result);
+    }
+}
+```
+
+<Info>
+The command/query bus provides a clean abstraction layer between controllers and business logic.
+</Info>
+
+---
+
+## Domain Events and Notifications
+
+After successful command execution, **domain events** can be published to trigger side effects.
+
+### Domain Event
+
+```csharp
+public class DomainEvent : IRequestNotification
+{
+    public DateTime EventDateUtc { get; private set; }
+
+    public DomainEvent()
+    {
+        EventDateUtc = DateTime.UtcNow;
+    }
+}
+```
+
+**Source**: `Core.Application.CommandQueryBus/Notifications/DomainEvent.cs:3-10`
+
+### Domain Event Example
+
+```csharp
+internal sealed class DummyEntityCreated : DomainEvent
+{
+    public string Id { get; set; }
+    public string DummyPropertyOne { get; set; }
+    public DummyValues DummyPropertyTwo { get; set; }
+}
+```
+
+**Source**: `Application/DomainEvents/DummyEntityCreated.cs:10-15`
+
+### Event Handler
+
+```csharp
+internal class NotificateDummyEntityCreatedHandler : IRequestNotificationHandler<DummyEntityCreated>
+{
+    private readonly ILogger<NotificateDummyEntityCreatedHandler> _logger;
+
+    public NotificateDummyEntityCreatedHandler(ILogger<NotificateDummyEntityCreatedHandler> logger)
+    {
+        _logger = logger;
+    }
+
+    public Task Handle(DummyEntityCreated notification, CancellationToken cancellationToken)
+    {
+        // Handle the event (e.g., send email, update cache, publish integration event)
+        _logger.LogInformation($"DummyEntity created with ID: {notification.Id}");
+        
+        return Task.CompletedTask;
+    }
+}
+```
+
+### Publishing Events
+
+Events are published from command handlers:
+
+```csharp
+// In command handler
+await _domainBus.Publish(entity.To<DummyEntityCreated>(), cancellationToken);
+```
+
+<Tip>
+Use domain events for in-process notifications and integration events for cross-service communication.
+</Tip>
+
+---
+
+## CQRS Best Practices
+
+### Command Best Practices
+
+<AccordionGroup>
+  <Accordion title="Single Responsibility">
+    Each command should represent one business action or use case.
+  </Accordion>
+  <Accordion title="Validation">
+    Validate commands at multiple levels: data annotations, application rules, and domain rules.
+  </Accordion>
+  <Accordion title="Idempotency">
+    Consider making commands idempotent to handle retries safely.
+  </Accordion>
+  <Accordion title="Event Publishing">
+    Always publish domain events after successful state changes.
+  </Accordion>
+</AccordionGroup>
+
+### Query Best Practices
+
+<AccordionGroup>
+  <Accordion title="No Side Effects">
+    Queries must never modify state—they should be pure read operations.
+  </Accordion>
+  <Accordion title="DTO Mapping">
+    Always return DTOs, never domain entities, to maintain encapsulation.
+  </Accordion>
+  <Accordion title="Pagination">
+    Use `QueryRequest` and `QueryResult` for list queries to support pagination.
+  </Accordion>
+  <Accordion title="Performance">
+    Optimize queries independently from commands (e.g., use read models, caching).
+  </Accordion>
+</AccordionGroup>
+
+### Handler Best Practices
+
+<AccordionGroup>
+  <Accordion title="Single Handler per Command/Query">
+    Each command or query should have exactly one handler.
+  </Accordion>
+  <Accordion title="Dependency Injection">
+    Use constructor injection for all dependencies.
+  </Accordion>
+  <Accordion title="Error Handling">
+    Use specific exceptions for different error scenarios.
+  </Accordion>
+  <Accordion title="Async/Await">
+    Use async operations for I/O-bound work (database, external APIs).
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## CQRS Flow Diagram
+
+### Command Flow
+
+```mermaid
+sequenceDiagram
+    participant C as Controller
+    participant B as CommandQueryBus
+    participant H as CommandHandler
+    participant D as Domain Entity
+    participant R as Repository
+    participant E as Event Bus
+    
+    C->>B: Send(CreateCommand)
+    B->>H: Handle(CreateCommand)
+    H->>D: new Entity()
+    D->>D: Validate()
+    D-->>H: Valid Entity
+    H->>R: AddAsync(entity)
+    R-->>H: Return ID
+    H->>E: Publish(DomainEvent)
+    H-->>B: Return ID
+    B-->>C: Return ID
+```
+
+### Query Flow
+
+```mermaid
+sequenceDiagram
+    participant C as Controller
+    participant B as CommandQueryBus
+    participant H as QueryHandler
+    participant R as Repository
+    participant M as Mapper
+    
+    C->>B: Send(GetAllQuery)
+    B->>H: Handle(GetAllQuery)
+    H->>R: FindAllAsync()
+    R-->>H: Return Entities
+    H->>M: Map to DTOs
+    M-->>H: Return DTOs
+    H-->>B: Return QueryResult
+    B-->>C: Return QueryResult
+```
+
+---
+
+## Advanced CQRS Patterns
+
+### Separate Read and Write Models
+
+For high-scale applications, you can use different models for reads and writes:
+
+- **Write Model**: Domain entities with business logic
+- **Read Model**: Denormalized views optimized for queries
+- **Synchronization**: Use domain events to update read models
+
+### Event Sourcing
+
+Combine CQRS with event sourcing:
+
+- Store events instead of current state
+- Rebuild state by replaying events
+- Natural audit trail
+- Time-travel debugging
+
+<Warning>
+Event sourcing adds complexity. Only use it when you have specific requirements for audit trails or temporal queries.
+</Warning>
+
+---
+
+## Testing CQRS Components
+
+### Testing Commands
+
+```csharp
+[Fact]
+public async Task CreateDummyEntity_ValidCommand_ReturnsId()
+{
+    // Arrange
+    var command = new CreateDummyEntityCommand
+    {
+        dummyPropertyOne = "Test",
+        dummyPropertyTwo = DummyValues.Value1
+    };
+    
+    var mockRepo = new Mock<IDummyEntityRepository>();
+    var mockBus = new Mock<ICommandQueryBus>();
+    var mockService = new Mock<IDummyEntityApplicationService>();
+    
+    mockRepo.Setup(r => r.AddAsync(It.IsAny<DummyEntity>()))
+            .ReturnsAsync("test-id");
+    
+    var handler = new CreateDummyEntityHandler(mockBus.Object, mockRepo.Object, mockService.Object);
+    
+    // Act
+    var result = await handler.Handle(command, CancellationToken.None);
+    
+    // Assert
+    Assert.NotNull(result);
+    mockRepo.Verify(r => r.AddAsync(It.IsAny<DummyEntity>()), Times.Once);
+    mockBus.Verify(b => b.Publish(It.IsAny<DummyEntityCreated>(), It.IsAny<CancellationToken>()), Times.Once);
+}
+```
+
+### Testing Queries
+
+```csharp
+[Fact]
+public async Task GetAllDummyEntities_ReturnsPagedResult()
+{
+    // Arrange
+    var query = new GetAllDummyEntitiesQuery
+    {
+        PageIndex = 0,
+        PageSize = 10
+    };
+    
+    var mockRepo = new Mock<IDummyEntityRepository>();
+    var entities = new List<DummyEntity>
+    {
+        new DummyEntity("value1", DummyValues.Value1),
+        new DummyEntity("value2", DummyValues.Value2)
+    };
+    
+    mockRepo.Setup(r => r.FindAllAsync()).ReturnsAsync(entities);
+    
+    var handler = new GetAllDummyEntitiesHandler(mockRepo.Object);
+    
+    // Act
+    var result = await handler.Handle(query, CancellationToken.None);
+    
+    // Assert
+    Assert.Equal(2, result.Count);
+    Assert.Equal(2, result.Items.Count());
+}
+```
+
+---
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Create Commands" icon="terminal" href="/api/application/commands">
+    Learn how to implement commands and handlers
+  </Card>
+  <Card title="Create Queries" icon="magnifying-glass" href="/api/application/queries">
+    Build queries for data retrieval
+  </Card>
+  <Card title="Domain Events" icon="bell" href="/api/application/events">
+    Work with domain events and notifications
+  </Card>
+  <Card title="API Controllers" icon="route" href="/guides/creating-controllers">
+    Expose commands and queries via REST API
+  </Card>
+</CardGroup>
