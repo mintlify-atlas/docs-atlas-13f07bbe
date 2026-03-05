@@ -1,0 +1,113 @@
+{
+  "projectType": "framework",
+  "projectName": "Hybrid DDD Architecture .NET",
+  "projectDescription": "A base template for creating REST APIs with hybrid Domain-Driven Design architecture in .NET 8.",
+  "theme": "aspen",
+  "primaryColor": "#512BD4",
+  "lightColor": "#8A5DD9",
+  "darkColor": "#3A1F9D",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": ["introduction", "quickstart", "installation"]
+          },
+          {
+            "group": "Architecture",
+            "pages": [
+              "architecture/overview",
+              "architecture/core-modules",
+              "architecture/layers",
+              "architecture/cqrs-pattern"
+            ]
+          },
+          {
+            "group": "Core Modules",
+            "pages": [
+              "core/command-query-bus",
+              "core/event-bus",
+              "core/repositories",
+              "core/http-adapters",
+              "core/mapping"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/creating-entities",
+              "guides/implementing-use-cases",
+              "guides/creating-controllers",
+              "guides/database-setup",
+              "guides/event-handling",
+              "guides/docker-deployment"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Domain Layer",
+            "pages": [
+              "api/domain/entities",
+              "api/domain/value-objects",
+              "api/domain/validators"
+            ]
+          },
+          {
+            "group": "Application Layer",
+            "pages": [
+              "api/application/commands",
+              "api/application/queries",
+              "api/application/events",
+              "api/application/repositories"
+            ]
+          },
+          {
+            "group": "Infrastructure Layer",
+            "pages": [
+              "api/infrastructure/repositories",
+              "api/infrastructure/event-bus",
+              "api/infrastructure/adapters"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Hybrid DDD architecture with clean separation of concerns",
+    "CQRS pattern with command and query bus implementation",
+    "Event-driven architecture with RabbitMQ integration",
+    "Multiple repository implementations (SQL Server, MongoDB)",
+    "HTTP adapters for external service communication",
+    "Built-in AutoMapper support for object mapping",
+    "Docker support for containerized deployment",
+    "Entity Framework Core with migration support"
+  ],
+  "publicApiSurface": [
+    "ICommandQueryBus - Command and query bus interface",
+    "ICommand<TResult> - Command interface",
+    "IQuery<TResult> - Query interface",
+    "ICommandHandler<TCommand, TResult> - Command handler interface",
+    "IQueryHandler<TQuery, TResult> - Query handler interface",
+    "IEventBus - Event bus interface",
+    "IIntegrationEvent - Integration event interface",
+    "IIntegrationEventHandler<TEvent> - Event handler interface",
+    "IRepository<TEntity, TId> - Generic repository interface",
+    "IReadRepository<TEntity, TId> - Read-only repository interface",
+    "IHttpAdapter - HTTP adapter interface",
+    "BaseController - Base API controller",
+    "BaseEntity<TId> - Base domain entity",
+    "BaseExceptionFilter - Global exception filter",
+    "CustomMapper - AutoMapper wrapper",
+    "DomainEvent - Base domain event class",
+    "MongoDbRepository<TEntity, TId> - MongoDB repository implementation",
+    "SqlRepository<TEntity, TId> - SQL Server repository implementation",
+    "RabbitMqEventBus - RabbitMQ event bus implementation"
+  ]
+}
